@@ -52,8 +52,12 @@ def expected_calibration_error(y_true: np.ndarray, y_pred: np.ndarray, bins: int
     """
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
-    bin_edges = np.linspace(0.0, 1.0, bins + 1)
-    inds = np.digitize(y_pred, bin_edges) - 1
+    if bins < 1 or y_pred.ndim != 1 or not y_pred.size or y_true.shape != y_pred.shape:
+        raise ValueError("Expected aligned non-empty vectors and at least one bin")
+    if not np.all((0 <= y_pred) & (y_pred <= 1)):
+        raise ValueError("Probabilities must be finite and between 0 and 1")
+    # Keep a forecast of exactly one in the final bin.
+    inds = np.searchsorted(np.linspace(0.0, 1.0, bins + 1)[1:-1], y_pred, side="right")
     ece = 0.0
     for b in range(bins):
         mask = inds == b
@@ -71,8 +75,14 @@ def reliability_curve_plot(y_true: np.ndarray, y_pred: np.ndarray, bins: int = 1
     Returns the figure object so that callers can save it or further
     customise it.
     """
-    bin_edges = np.linspace(0.0, 1.0, bins + 1)
-    inds = np.digitize(y_pred, bin_edges) - 1
+    y_true = np.asarray(y_true)
+    y_pred = np.asarray(y_pred)
+    if bins < 1 or y_pred.ndim != 1 or not y_pred.size or y_true.shape != y_pred.shape:
+        raise ValueError("Expected aligned non-empty vectors and at least one bin")
+    if not np.all((0 <= y_pred) & (y_pred <= 1)):
+        raise ValueError("Probabilities must be finite and between 0 and 1")
+    # Keep a forecast of exactly one in the final bin.
+    inds = np.searchsorted(np.linspace(0.0, 1.0, bins + 1)[1:-1], y_pred, side="right")
     xs = []
     ys = []
     sizes = []
